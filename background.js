@@ -1,22 +1,47 @@
-import { parseClaudeUsage, pickOrg, matchMessage, prune, HOUR } from './lib.js';
+import { parseClaudeUsage, pickOrg, matchMessage, prune, cleanTimes, HOUR } from './lib.js';
 
 // Serialise storage updates so two quick events cannot overwrite each other.
 let queue = Promise.resolve();
-function update(key, fallback, change) {
-  queue = queue
-    .then(async () => {
-      const { [key]: value = fallback } = await chrome.storage.local.get(key);
-      await chrome.storage.local.set({ [key]: change(value) });
-    })
-    .catch((e) => console.error('storage update failed', e));
+function enqueue(task) {
+  queue = queue.then(task).catch((e) => console.error('storage update failed', e));
   return queue;
+}
+function update(key, fallback, change, stillWanted = () => true) {
+  return enqueue(async () => {
+    if (!stillWanted()) return;
+    const { [key]: value = fallback } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: change(value) });
+  });
+}
+
+// Bumped by "Delete my data" so a refresh already in flight cannot write old data back.
+let generation = 0;
+function clearData() {
+  generation += 1;
+  return enqueue(async () => {
+    await chrome.storage.local.clear();
+    await chrome.action.setBadgeText({ text: '' });
+  });
 }
 
 async function getJson(path) {
-  const res = await fetch(`https://claude.ai${path}`, { credentials: 'include', cache: 'no-store' });
+  let res;
+  try {
+    res = await fetch(`https://claude.ai${path}`, {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new Error('Could not reach claude.ai. Check your connection.');
+  }
   if (res.status === 401 || res.status === 403) throw new Error('Sign in at claude.ai, then press Refresh.');
   if (!res.ok) throw new Error(`claude.ai returned ${res.status}. Try again later.`);
-  return res.json();
+  try {
+    return await res.json();
+  } catch {
+    throw new Error('claude.ai sent an unexpected reply. Open claude.ai, then press Refresh.');
+  }
 }
 
 // Overlapping refreshes share one run, so an older result cannot overwrite a newer one.
@@ -28,28 +53,33 @@ function refreshClaude() {
 
 async function readClaude() {
   const now = Date.now();
+  const started = generation;
+  const current = () => generation === started;
+  const badge = (text, color) => enqueue(async () => {
+    if (!current()) return;
+    await chrome.action.setBadgeText({ text });
+    if (color) await chrome.action.setBadgeBackgroundColor({ color });
+  });
   try {
     const org = pickOrg(await getJson('/api/organizations'));
     if (!org) throw new Error('No Claude account found.');
     const meters = parseClaudeUsage(await getJson(`/api/organizations/${org}/usage`));
     if (!meters.length) throw new Error('No usage data. Free plans may not report it, or the format changed.');
-    await chrome.storage.local.set({ claude: { meters, updatedAt: now, error: null } });
+    await update('claude', {}, () => ({ meters, updatedAt: now, error: null }), current);
     await update('samples', {}, (samples) => {
       for (const m of meters) {
-        samples[m.key] = [...(samples[m.key] ?? []).filter((s) => now - s.t <= HOUR), { t: now, used: m.used }];
+        const old = Array.isArray(samples[m.key]) ? samples[m.key] : [];
+        samples[m.key] = [...old.filter((s) => now - s.t <= HOUR), { t: now, used: m.used }];
       }
       return samples;
-    });
+    }, current);
     const session = meters.find((m) => m.key === 'five_hour');
-    await chrome.action.setBadgeText({ text: session ? `${Math.round(session.used)}` : '' });
-    if (session) {
-      const color = session.used >= 90 ? '#c62828' : session.used >= 70 ? '#b26a00' : '#2e7d32';
-      await chrome.action.setBadgeBackgroundColor({ color });
-    }
+    const color = session?.used >= 90 ? '#c62828' : session?.used >= 70 ? '#b26a00' : '#2e7d32';
+    await badge(session ? `${Math.round(session.used)}` : '', session && color);
   } catch (e) {
     // Keep the last good reading, but mark it as stale.
-    await update('claude', { meters: [] }, (c) => ({ ...c, error: e.message }));
-    await chrome.action.setBadgeText({ text: '?' });
+    await update('claude', { meters: [] }, (c) => ({ ...c, error: e.message }), current);
+    await badge('?');
   }
 }
 
@@ -59,7 +89,7 @@ chrome.webRequest.onResponseStarted.addListener(
     const service = matchMessage(url, method, statusCode);
     if (!service) return;
     const now = Date.now();
-    update('messages', {}, (all) => ({ ...all, [service]: prune([...(all[service] ?? []), now], now) }));
+    update('messages', {}, (all) => ({ ...all, [service]: prune([...cleanTimes(all[service]), now], now) }));
   },
   { urls: ['https://chatgpt.com/backend-api/*', 'https://gemini.google.com/_/*'] },
 );
@@ -73,7 +103,8 @@ chrome.runtime.onInstalled.addListener(refreshClaude);
 chrome.runtime.onStartup.addListener(refreshClaude);
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (sender.id !== chrome.runtime.id || msg?.type !== 'refresh') return;
-  refreshClaude().then(() => reply(true));
+  const task = { refresh: refreshClaude, clear: clearData }[msg?.type];
+  if (sender.id !== chrome.runtime.id || !task) return;
+  task().then(() => reply(true));
   return true;
 });

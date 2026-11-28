@@ -1,6 +1,7 @@
-import { countStats, dailyCounts, forecast, duration } from './lib.js';
+import { countStats, dailyCounts, forecast, duration, cleanTimes, cleanConfig } from './lib.js';
 
 const app = document.getElementById('app');
+let saving = Promise.resolve();
 const DEFAULTS = { chatgpt: { limit: null, windowHours: 3 }, gemini: { limit: null, windowHours: 24 } };
 const NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
 
@@ -23,7 +24,7 @@ const muted = (text) => el('p', { className: 'muted', textContent: text });
 function claudeCard(claude, samples, now) {
   const card = el('section', {}, el('h2', { textContent: 'Claude (reported by claude.ai)' }));
   if (claude?.error) card.append(el('p', { className: 'error', textContent: claude.error }));
-  for (const m of claude?.meters ?? []) {
+  for (const m of Array.isArray(claude?.meters) ? claude.meters : []) {
     const box = el('div', { className: 'meter' },
       el('div', { className: 'row' },
         el('span', { textContent: m.label }),
@@ -32,7 +33,7 @@ function claudeCard(claude, samples, now) {
     const passed = m.resetsAt && m.resetsAt <= now;
     box.append(muted(`${Math.round(m.used)}% used` +
       (passed ? ' · reset time passed, press Refresh' : m.resetsAt ? ` · resets in ${duration(m.resetsAt - now)}` : '')));
-    const full = forecast(samples?.[m.key] ?? [], m.resetsAt, now);
+    const full = forecast(Array.isArray(samples?.[m.key]) ? samples[m.key] : [], m.resetsAt, now);
     if (full) box.append(muted(`At your recent pace: full in about ${duration(full - now)}`));
     card.append(box);
   }
@@ -63,11 +64,13 @@ function countCard(service, times, config, now) {
 
   const limit = el('input', { type: 'number', min: 1, max: 10000, value: config.limit ?? '' });
   const hours = el('input', { type: 'number', min: 1, max: 720, value: config.windowHours });
-  const save = async (newLimit) => {
-    const { config: all = {} } = await chrome.storage.local.get('config');
-    const h = Math.min(720, Math.max(1, Math.round(Number(hours.value)) || config.windowHours));
-    const l = newLimit > 0 ? Math.min(10000, Math.round(newLimit)) : null;
-    await chrome.storage.local.set({ config: { ...all, [service]: { limit: l, windowHours: h } } });
+  // Read the boxes now, then save in order so quick edits cannot overwrite each other.
+  const save = (newLimit) => {
+    const next = cleanConfig({ limit: newLimit, windowHours: Number(hours.value) }, config);
+    saving = saving.then(async () => {
+      const { config: all = {} } = await chrome.storage.local.get('config');
+      await chrome.storage.local.set({ config: { ...all, [service]: next } });
+    });
   };
   limit.onchange = hours.onchange = () => save(Number(limit.value));
   card.append(el('div', { className: 'row' },
@@ -81,21 +84,27 @@ function countCard(service, times, config, now) {
   return card;
 }
 
+let latest = 0;
 async function render() {
-  const { claude, samples, messages = {}, config = {} } = await chrome.storage.local.get(null);
+  const mine = ++latest;
+  const { claude, samples, messages, config } = await chrome.storage.local.get(null);
+  // Skip stale reads, and never rebuild a box while someone is typing in it.
+  if (mine !== latest || document.activeElement?.tagName === 'INPUT') return;
   const now = Date.now();
   app.replaceChildren(
     claudeCard(claude, samples, now),
-    ...Object.keys(NAMES).map((s) => countCard(s, messages[s] ?? [], { ...DEFAULTS[s], ...config[s] }, now)),
+    ...Object.keys(NAMES).map((s) =>
+      countCard(s, cleanTimes(messages?.[s]), cleanConfig(config?.[s] ?? DEFAULTS[s], DEFAULTS[s]), now)),
   );
 }
+// Catch up on anything skipped once typing ends.
+app.addEventListener('focusout', () => setTimeout(render));
 
 const refresh = () => chrome.runtime.sendMessage({ type: 'refresh' });
 document.getElementById('refresh').onclick = refresh;
 document.getElementById('clear').onclick = async () => {
   if (!confirm('Delete all counts, limits and readings from this browser?')) return;
-  await chrome.storage.local.clear();
-  await chrome.action.setBadgeText({ text: '' });
+  await chrome.runtime.sendMessage({ type: 'clear' });
 };
 chrome.storage.onChanged.addListener(render);
 render();

@@ -68,3 +68,11 @@ test('duration text', () => {
   assert.equal(L.duration(26 * L.HOUR), '1d 2h');
   assert.equal(L.duration(-5), '0m');
 });
+
+test('survives damaged input', () => {
+  assert.doesNotThrow(() => L.pickOrg([null, { uuid: 1, capabilities: true }]));
+  assert.deepEqual(L.cleanTimes('junk'), []);
+  assert.deepEqual(L.cleanTimes([1, null, '2', NaN]), [1]);
+  assert.deepEqual(L.cleanConfig({ limit: 'x', windowHours: 0 }, { windowHours: 24 }), { limit: null, windowHours: 24 });
+  assert.deepEqual(L.cleanConfig({ limit: 1e9, windowHours: 2.4 }, { windowHours: 24 }), { limit: 10000, windowHours: 2 });
+});

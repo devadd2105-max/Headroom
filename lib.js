@@ -29,7 +29,7 @@ export function parseClaudeUsage(json) {
 
 export function pickOrg(orgs) {
   if (!Array.isArray(orgs)) return null;
-  const org = orgs.find((o) => o?.capabilities?.includes('chat')) ?? orgs[0];
+  const org = orgs.find((o) => Array.isArray(o?.capabilities) && o.capabilities.includes('chat')) ?? orgs[0];
   return typeof org?.uuid === 'string' && /^[0-9a-f-]{36}$/i.test(org.uuid) ? org.uuid : null;
 }
 
@@ -43,6 +43,17 @@ export function matchMessage(url, method, status) {
 }
 
 export const prune = (times, now) => times.filter((t) => now - t < KEEP_MS);
+
+/** Stored data may be damaged or edited, so never trust its shape. */
+export const cleanTimes = (value) => (Array.isArray(value) ? value.filter(Number.isFinite) : []);
+
+export function cleanConfig(value, fallback) {
+  const whole = (n, max) => (Number.isFinite(n) && n >= 1 ? Math.min(max, Math.round(n)) : null);
+  return {
+    limit: whole(value?.limit, 10000),
+    windowHours: whole(value?.windowHours, 720) ?? fallback.windowHours,
+  };
+}
 
 export function startOfDay(now) {
   const d = new Date(now);
