@@ -1,4 +1,4 @@
-import { parseClaudeUsage, pickOrg, matchMessage, prune, cleanTimes, HOUR } from './lib.js';
+import { parseClaudeUsage, pickOrg, matchMessage, prune, cleanTimes, isDashboard, HOUR } from './lib.js';
 
 // Serialise storage updates so two quick events cannot overwrite each other.
 let queue = Promise.resolve();
@@ -106,5 +106,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const task = { refresh: refreshClaude, clear: clearData }[msg?.type];
   if (sender.id !== chrome.runtime.id || !task) return;
   task().then(() => reply(true));
+  return true;
+});
+
+// The dashboard website may read usage figures. It cannot change, delete or refresh anything.
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  if (!isDashboard(sender.url) || msg?.type !== 'get') return;
+  chrome.storage.local.get(['claude', 'samples', 'messages', 'config']).then(reply);
   return true;
 });

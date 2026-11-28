@@ -13,5 +13,11 @@ Your signed-in AI sessions, your conversations and your usage history.
 | Local access to history | Only timestamps, percentages and limits are stored, for at most 30 days of messages. **Delete my data** clears it. | Storage is not encrypted. Anyone using your Chrome profile can see usage times. |
 | Supply chain | No third-party packages. | A malicious update to your own repository. |
 
+## Dashboard website
+| Risk | Mitigation | What remains |
+|---|---|---|
+| Another website asking for your data | Chrome only lets `devadd2105-max.github.io` message the extension, and the extension answers only pages under `/Headroom/`. | All GitHub Pages projects of this account share one origin, so a malicious script on any of them could reach the data. |
+| A changed dashboard page | The page can only read figures, never change or delete them. A content security policy allows only its own scripts. | Anyone who can push to this repository controls the page. |
+
 ## Not covered
 A compromised computer or browser, or another extension with broad permissions.

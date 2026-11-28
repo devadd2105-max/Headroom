@@ -76,3 +76,10 @@ test('survives damaged input', () => {
   assert.deepEqual(L.cleanConfig({ limit: 'x', windowHours: 0 }, { windowHours: 24 }), { limit: null, windowHours: 24 });
   assert.deepEqual(L.cleanConfig({ limit: 1e9, windowHours: 2.4 }, { windowHours: 24 }), { limit: 10000, windowHours: 2 });
 });
+
+test('only the dashboard may read data', () => {
+  assert.ok(L.isDashboard('https://devadd2105-max.github.io/Headroom/'));
+  assert.ok(!L.isDashboard('https://devadd2105-max.github.io/other/'));
+  assert.ok(!L.isDashboard('https://devadd2105-max.github.io.evil.com/Headroom/'));
+  assert.ok(!L.isDashboard(undefined));
+});

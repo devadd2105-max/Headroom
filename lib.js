@@ -44,6 +44,11 @@ export function matchMessage(url, method, status) {
 
 export const prune = (times, now) => times.filter((t) => now - t < KEEP_MS);
 
+export const SITE = 'https://devadd2105-max.github.io/Headroom/';
+
+/** Only the dashboard page may ask the extension for data. */
+export const isDashboard = (url) => typeof url === 'string' && url.startsWith(SITE);
+
 /** Stored data may be damaged or edited, so never trust its shape. */
 export const cleanTimes = (value) => (Array.isArray(value) ? value.filter(Number.isFinite) : []);
 

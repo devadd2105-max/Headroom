@@ -8,10 +8,13 @@ A Chrome extension that shows how much AI usage you have left. No server, no ana
 | ChatGPT | Messages sent, daily history, estimate against your own limit | Counted in this browser |
 | Gemini | Same as ChatGPT | Counted in this browser |
 
+## Dashboard
+<https://devadd2105-max.github.io/Headroom/> shows the data your extension has collected. The page asks the extension directly inside your browser; nothing is uploaded. It only shows figures in the Chrome profile where Headroom is installed.
+
 ## Install
 1. Unzip, then open `chrome://extensions`.
 2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick the `headroom` folder.
+3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
 4. Sign in at claude.ai, open Headroom and press **Refresh**.
 
 ## Limitations
