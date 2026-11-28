@@ -14,3 +14,5 @@ section { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
 .chart { display: flex; align-items: flex-end; gap: 3px; height: 56px; margin-top: 12px; }
 .chart div { flex: 1; background: #5c7cfa; min-height: 1px; }
 footer { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+ul { list-style: none; margin: 8px 0 0; padding: 0; }
+li { margin: 10px 0; overflow-wrap: anywhere; }

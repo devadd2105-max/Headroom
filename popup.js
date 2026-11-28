@@ -89,7 +89,7 @@ async function render() {
   const mine = ++latest;
   const { claude, samples, messages, config } = await chrome.storage.local.get(null);
   // Skip stale reads, and never rebuild a box while someone is typing in it.
-  if (mine !== latest || document.activeElement?.tagName === 'INPUT') return;
+  if (mine !== latest || document.activeElement?.type === 'number') return;
   const now = Date.now();
   app.replaceChildren(
     claudeCard(claude, samples, now),
@@ -99,6 +99,15 @@ async function render() {
 }
 // Catch up on anything skipped once typing ends.
 app.addEventListener('focusout', () => setTimeout(render));
+
+const chatsOn = document.getElementById('chats-on');
+chatsOn.onchange = () => chrome.runtime.sendMessage({ type: chatsOn.checked ? 'chatsOn' : 'chatsOff' });
+const showChatSetting = async () => {
+  chatsOn.checked = (await chrome.storage.local.get('chatsOn')).chatsOn === true;
+};
+chrome.storage.onChanged.addListener(showChatSetting);
+showChatSetting();
+document.getElementById('clear-chats').onclick = () => chrome.runtime.sendMessage({ type: 'clearChats' });
 
 const refresh = () => chrome.runtime.sendMessage({ type: 'refresh' });
 document.getElementById('refresh').onclick = refresh;

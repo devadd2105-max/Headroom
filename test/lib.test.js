@@ -83,3 +83,23 @@ test('only the dashboard may read data', () => {
   assert.ok(!L.isDashboard('https://devadd2105-max.github.io.evil.com/Headroom/'));
   assert.ok(!L.isDashboard(undefined));
 });
+
+test('recognises chat pages only', () => {
+  assert.equal(L.parseChat('https://claude.ai/chat/ab-12?x=1').url, 'https://claude.ai/chat/ab-12');
+  assert.equal(L.parseChat('https://chatgpt.com/g/g-abc/c/123').service, 'chatgpt');
+  assert.equal(L.parseChat('https://gemini.google.com/u/1/app/9f').service, 'gemini');
+  for (const u of ['https://claude.ai/new', 'https://claude.ai/settings/usage', 'https://chatgpt.com/', 'https://gemini.google.com/app',
+    'http://claude.ai/chat/1', 'https://claude.ai.evil.com/chat/1', 'javascript:alert(1)', undefined]) assert.equal(L.parseChat(u), null, u);
+});
+
+test('chat titles and list limits', () => {
+  assert.equal(L.chatTitle('Trip plan - Claude'), 'Trip plan');
+  assert.equal(L.chatTitle('ChatGPT'), '');
+  assert.equal(L.chatTitle('gemini.google.com/app/c3'), '');
+  let list = [];
+  for (let i = 0; i < 30; i++) list = L.addChat(list, `https://claude.ai/chat/${i}`, `t${i}`, i);
+  assert.equal(list.length, L.MAX_CHATS);
+  list = L.addChat(list, 'https://claude.ai/chat/15', '', 99);
+  assert.deepEqual([list[0].title, list.length], ['t15', L.MAX_CHATS]);
+  assert.deepEqual(L.cleanChats([{ url: 'javascript:alert(1)', title: 'x', at: 1 }], 'claude'), []);
+});

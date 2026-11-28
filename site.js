@@ -1,4 +1,4 @@
-import { countStats, dailyCounts, forecast, duration, cleanTimes, cleanConfig } from './lib.js';
+import { countStats, dailyCounts, forecast, duration, cleanTimes, cleanConfig, cleanChats } from './lib.js';
 
 const EXTENSION_ID = 'bfnkcnkdgmbjalfgdkpialnlakgloiln';
 const SERVICES = { chatgpt: ['ChatGPT', 3], gemini: ['Gemini', 24] };
@@ -65,6 +65,19 @@ function ask() {
   });
 }
 
+function chatCard(service, name, { chats, chatsOn }, now) {
+  const card = el('section', {}, el('h2', { textContent: `Recent ${name} chats` }));
+  const list = cleanChats(chats?.[service], service);
+  if (!list.length) {
+    card.append(muted(chatsOn ? 'None yet. Open a chat on this computer.' : 'Off. Switch it on in the Headroom popup.'));
+    return card;
+  }
+  card.append(el('ul', {}, ...list.map((c) => el('li', {},
+    el('a', { href: c.url, target: '_blank', rel: 'noreferrer', textContent: c.title || 'Untitled chat' }),
+    muted(`Opened ${duration(now - c.at)} ago`)))));
+  return card;
+}
+
 async function render() {
   const data = await ask();
   if (!data) {
@@ -74,7 +87,10 @@ async function render() {
   }
   const now = Date.now();
   status.textContent = 'Connected to your Headroom extension. These figures stay in this browser.';
-  app.replaceChildren(claudeCard(data, now), ...Object.keys(SERVICES).map((s) => countCard(s, data, now)));
+  app.replaceChildren(claudeCard(data, now), ...Object.keys(SERVICES).map((s) => countCard(s, data, now)),
+    ...[['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini']].map(([s, n]) => chatCard(s, n, data, now)));
 }
 render();
-setInterval(render, 5000);
+setInterval(() => {
+  if (!app.matches(':hover') && !app.contains(document.activeElement)) render();
+}, 5000);

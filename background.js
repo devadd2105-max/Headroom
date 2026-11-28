@@ -1,4 +1,4 @@
-import { parseClaudeUsage, pickOrg, matchMessage, prune, cleanTimes, isDashboard, HOUR } from './lib.js';
+import { parseClaudeUsage, pickOrg, matchMessage, prune, cleanTimes, isDashboard, parseChat, chatTitle, cleanChats, addChat, HOUR } from './lib.js';
 
 // Serialise storage updates so two quick events cannot overwrite each other.
 let queue = Promise.resolve();
@@ -103,7 +103,16 @@ chrome.runtime.onInstalled.addListener(refreshClaude);
 chrome.runtime.onStartup.addListener(refreshClaude);
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  const task = { refresh: refreshClaude, clear: clearData }[msg?.type];
+  const task = {
+    refresh: refreshClaude,
+    clear: clearData,
+    clearChats: () => enqueue(() => chrome.storage.local.remove('chats')),
+    chatsOn: () => enqueue(() => chrome.storage.local.set({ chatsOn: true })),
+    chatsOff: () => enqueue(async () => {
+      await chrome.storage.local.set({ chatsOn: false });
+      await chrome.storage.local.remove('chats');
+    }),
+  }[msg?.type];
   if (sender.id !== chrome.runtime.id || !task) return;
   task().then(() => reply(true));
   return true;
@@ -112,6 +121,22 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 // The dashboard website may read usage figures. It cannot change, delete or refresh anything.
 chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
   if (!isDashboard(sender.url) || msg?.type !== 'get') return;
-  chrome.storage.local.get(['claude', 'samples', 'messages', 'config']).then(reply);
+  chrome.storage.local.get(['claude', 'samples', 'messages', 'config', 'chats', 'chatsOn']).then(reply);
   return true;
+});
+
+// Recent chats: only the tab's address and title, only on chat pages, and only if switched on.
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (!change.url && !change.title) return;
+  const chat = parseChat(tab.url);
+  if (!chat || tab.incognito) return;
+  // Take a name only when the title changes: after an in-page move the old title lingers.
+  const title = chatTitle(change.title);
+  const now = Date.now();
+  enqueue(async () => {
+    const { chatsOn, chats = {} } = await chrome.storage.local.get(['chatsOn', 'chats']);
+    if (chatsOn !== true) return;
+    const list = addChat(cleanChats(chats[chat.service], chat.service), chat.url, title, now);
+    await chrome.storage.local.set({ chats: { ...chats, [chat.service]: list } });
+  });
 });

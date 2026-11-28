@@ -11,6 +11,9 @@ A Chrome extension that shows how much AI usage you have left. No server, no ana
 ## Dashboard
 <https://devadd2105-max.github.io/Headroom/> shows the data your extension has collected. The page asks the extension directly inside your browser; nothing is uploaded. It only shows figures in the Chrome profile where Headroom is installed.
 
+## Recent chats (optional)
+Off by default. Tick **Keep a list of recent chats** in the popup and Headroom saves the title, link and time of chats you open in this Chrome profile, up to 20 per service. It does not read messages or fetch your history. Chats you only use on other devices do not appear.
+
 ## Install
 1. Unzip, then open `chrome://extensions`.
 2. Turn on **Developer mode**.

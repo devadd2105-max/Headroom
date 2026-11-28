@@ -13,5 +13,5 @@ section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; marg
 .error { color: var(--bad); margin: 4px 0; }
 .chart { display: flex; align-items: flex-end; gap: 2px; height: 32px; margin: 6px 0; }
 .chart div { flex: 1; background: #5c7cfa; min-height: 1px; }
-input { width: 52px; font: inherit; }
+input[type="number"] { width: 52px; font: inherit; }
 button { font: inherit; cursor: pointer; }

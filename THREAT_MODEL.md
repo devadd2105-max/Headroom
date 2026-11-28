@@ -19,5 +19,10 @@ Your signed-in AI sessions, your conversations and your usage history.
 | Another website asking for your data | Chrome only lets `devadd2105-max.github.io` message the extension, and the extension answers only pages under `/Headroom/`. | All GitHub Pages projects of this account share one origin, so a malicious script on any of them could reach the data. |
 | A changed dashboard page | The page can only read figures, never change or delete them. A content security policy allows only its own scripts. | Anyone who can push to this repository controls the page. |
 
+## Recent chats (off by default)
+| Risk | Mitigation | What remains |
+|---|---|---|
+| Titles reveal personal topics | Opt-in, 20 per service, incognito tabs skipped, switching off deletes the list. | Titles and links are stored unencrypted and are readable by the dashboard page, including the shared-origin risk above. |
+
 ## Not covered
 A compromised computer or browser, or another extension with broad permissions.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Headroom",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "See how much AI usage you have left. Everything stays on your device.",
   "minimum_chrome_version": "116",
   "permissions": [
