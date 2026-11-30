@@ -1,4 +1,4 @@
-import { countStats, dailyCounts, forecast, duration, cleanTimes, cleanConfig, cleanChats } from './lib.js';
+import { countStats, dailyCounts, duration, cleanTimes, cleanConfig, cleanChats, VERSION, CLAUDE_USAGE_PAGE } from './lib.js';
 
 const EXTENSION_ID = 'bfnkcnkdgmbjalfgdkpialnlakgloiln';
 const SERVICES = { chatgpt: ['ChatGPT', 3], gemini: ['Gemini', 24] };
@@ -19,19 +19,10 @@ function bar(percent) {
   return el('div', { className: 'track' }, fill);
 }
 
-function claudeCard({ claude, samples }, now) {
-  const card = el('section', {}, el('h2', { textContent: 'Claude' }), muted('Reported by claude.ai'));
-  if (claude?.error) card.append(el('p', { className: 'error', textContent: claude.error }));
-  const meters = Array.isArray(claude?.meters) ? claude.meters : [];
-  for (const m of meters) {
-    card.append(el('p', { className: 'big', textContent: `${Math.round(100 - m.used)}% left` }),
-      el('p', { textContent: m.label }), bar(m.used));
-    card.append(muted(`${Math.round(m.used)}% used` + (m.resetsAt > now ? ` · resets in ${duration(m.resetsAt - now)}` : '')));
-    const full = forecast(Array.isArray(samples?.[m.key]) ? samples[m.key] : [], m.resetsAt, now);
-    if (full) card.append(muted(`At your recent pace: full in about ${duration(full - now)}`));
-  }
-  card.append(muted(claude?.updatedAt ? `Last read ${duration(now - claude.updatedAt)} ago` : 'Not read yet. Press Refresh in the extension.'));
-  return card;
+function claudeCard() {
+  return el('section', {}, el('h2', { textContent: 'Claude' }),
+    muted('Headroom does not read your Claude usage. Claude shows it on its own page.'),
+    el('p', {}, el('a', { href: CLAUDE_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' })));
 }
 
 function countCard(service, { messages, config }, now) {
@@ -86,8 +77,10 @@ async function render() {
     return;
   }
   const now = Date.now();
-  status.textContent = 'Connected to your Headroom extension. These figures stay in this browser.';
-  app.replaceChildren(claudeCard(data, now), ...Object.keys(SERVICES).map((s) => countCard(s, data, now)),
+  status.textContent = data.version === VERSION
+    ? 'Connected to your Headroom extension. These figures stay in this browser.'
+    : 'Your extension and this page are different versions. Download the latest extension, then press reload on Headroom in chrome://extensions.';
+  app.replaceChildren(claudeCard(), ...Object.keys(SERVICES).map((s) => countCard(s, data, now)),
     ...[['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini']].map(([s, n]) => chatCard(s, n, data, now)));
 }
 render();

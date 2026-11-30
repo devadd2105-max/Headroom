@@ -3,42 +3,20 @@ export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
 export const KEEP_MS = 30 * DAY;
 
-const CLAUDE_LABELS = {
-  five_hour: 'Current session (5 hours)',
-  seven_day: 'Weekly (all models)',
-  seven_day_opus: 'Weekly (Opus)',
-  seven_day_sonnet: 'Weekly (Sonnet)',
-};
+export const VERSION = '0.4.0';
+export const CLAUDE_USAGE_PAGE = 'https://claude.ai/settings/usage';
 
-/** Turn the usage response into meters. Unknown or malformed fields are ignored. */
-export function parseClaudeUsage(json) {
-  const meters = [];
-  for (const [key, label] of Object.entries(CLAUDE_LABELS)) {
-    const m = json?.[key];
-    if (!m || typeof m.utilization !== 'number' || !Number.isFinite(m.utilization)) continue;
-    const reset = Date.parse(m.resets_at);
-    meters.push({
-      key,
-      label,
-      used: Math.min(100, Math.max(0, m.utilization)),
-      resetsAt: Number.isNaN(reset) ? null : reset,
-    });
-  }
-  return meters;
-}
-
-export function pickOrg(orgs) {
-  if (!Array.isArray(orgs)) return null;
-  const org = orgs.find((o) => Array.isArray(o?.capabilities) && o.capabilities.includes('chat')) ?? orgs[0];
-  return typeof org?.uuid === 'string' && /^[0-9a-f-]{36}$/i.test(org.uuid) ? org.uuid : null;
-}
+// The request Gemini's web page makes when a message is sent. Seen on the live site
+// on 30 Nov 2026; Google can rename it at any time.
+const GEMINI_SEND = 'PCck7e';
 
 /** Which counted service, if any, a completed request is a sent message for. */
 export function matchMessage(url, method, status) {
   if (method !== 'POST' || status < 200 || status >= 300) return null;
-  const { hostname, pathname } = new URL(url);
+  const { hostname, pathname, searchParams } = new URL(url);
   if (hostname === 'chatgpt.com' && /^\/backend-api\/(f\/)?conversation$/.test(pathname)) return 'chatgpt';
-  if (hostname === 'gemini.google.com' && pathname.endsWith('/StreamGenerate')) return 'gemini';
+  if (hostname === 'gemini.google.com' && pathname.endsWith('/BardChatUi/data/batchexecute')
+    && searchParams.get('rpcids')?.split(',').includes(GEMINI_SEND)) return 'gemini';
   return null;
 }
 
@@ -128,27 +106,6 @@ export function dailyCounts(times, now, days = 14) {
     next.setDate(next.getDate() + 1);
     return times.filter((t) => t >= d.getTime() && t < next.getTime()).length;
   });
-}
-
-/**
- * Estimate when a meter reaches 100% from recent readings {t, used}.
- * Returns null unless there is at least 10 minutes of rising usage
- * and the limit would be hit before it resets.
- */
-export function forecast(samples, resetsAt, now) {
-  let recent = samples.filter((s) => now - s.t <= HOUR);
-  // A drop means the window reset; only use readings after the last drop.
-  for (let i = recent.length - 1; i > 0; i--) {
-    if (recent[i].used < recent[i - 1].used) { recent = recent.slice(i); break; }
-  }
-  if (recent.length < 2) return null;
-  const first = recent[0];
-  const last = recent[recent.length - 1];
-  const dt = last.t - first.t;
-  const du = last.used - first.used;
-  if (dt < 10 * 60e3 || du <= 0 || last.used >= 100) return null;
-  const at = last.t + ((100 - last.used) * dt) / du;
-  return at > now && (!resetsAt || at < resetsAt) ? at : null;
 }
 
 export function duration(ms) {

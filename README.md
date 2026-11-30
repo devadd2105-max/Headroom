@@ -1,12 +1,14 @@
 # Headroom
 
-A Chrome extension that shows how much AI usage you have left. No server, no analytics, no dependencies.
+A Chrome extension that counts the AI messages you send and compares them with limits you set. No server, no analytics, no dependencies.
 
 | Service | What you see | Source |
 |---|---|---|
-| Claude (paid plan) | % used and left, reset countdown, pace forecast | The endpoint behind claude.ai's usage page |
+| Claude | A link to Claude's own usage page | Not read by Headroom |
 | ChatGPT | Messages sent, daily history, estimate against your own limit | Counted in this browser |
 | Gemini | Same as ChatGPT | Counted in this browser |
+
+Version 0.4.0 stopped reading Claude's usage automatically, because Anthropic's consumer terms restrict automated access.
 
 ## Dashboard
 <https://devadd2105-max.github.io/Headroom/> shows the data your extension has collected. The page asks the extension directly inside your browser; nothing is uploaded. It only shows figures in the Chrome profile where Headroom is installed.
@@ -18,10 +20,12 @@ Off by default. Tick **Keep a list of recent chats** in the popup and Headroom s
 1. Unzip, then open `chrome://extensions`.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder that contains `manifest.json`.
-4. Sign in at claude.ai, open Headroom and press **Refresh**.
+4. Open Headroom and set a limit for ChatGPT and Gemini.
+
+To update, replace the files in that folder and press the reload arrow on Headroom in `chrome://extensions`.
 
 ## Limitations
-- The Claude endpoint is undocumented and can change without notice. Check each service's terms before relying on or sharing this.
+- Counting relies on how each website sends messages, which can change without notice. This broke Gemini counting once already. Check each service's terms before relying on or sharing this.
 - ChatGPT and Gemini numbers are estimates. Messages sent from phones, apps or other browsers are not counted, and counting starts at install.
 - Real limits can differ by model and demand. A single limit per service is a simplification.
 - Regenerated replies may count as messages.

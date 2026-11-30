@@ -1,4 +1,4 @@
-import { countStats, dailyCounts, forecast, duration, cleanTimes, cleanConfig } from './lib.js';
+import { countStats, dailyCounts, duration, cleanTimes, cleanConfig, VERSION, CLAUDE_USAGE_PAGE } from './lib.js';
 
 const app = document.getElementById('app');
 let saving = Promise.resolve();
@@ -21,25 +21,10 @@ function bar(percent) {
 
 const muted = (text) => el('p', { className: 'muted', textContent: text });
 
-function claudeCard(claude, samples, now) {
-  const card = el('section', {}, el('h2', { textContent: 'Claude (reported by claude.ai)' }));
-  if (claude?.error) card.append(el('p', { className: 'error', textContent: claude.error }));
-  for (const m of Array.isArray(claude?.meters) ? claude.meters : []) {
-    const box = el('div', { className: 'meter' },
-      el('div', { className: 'row' },
-        el('span', { textContent: m.label }),
-        el('strong', { textContent: `${Math.round(100 - m.used)}% left` })),
-      bar(m.used));
-    const passed = m.resetsAt && m.resetsAt <= now;
-    box.append(muted(`${Math.round(m.used)}% used` +
-      (passed ? ' · reset time passed, press Refresh' : m.resetsAt ? ` · resets in ${duration(m.resetsAt - now)}` : '')));
-    const full = forecast(Array.isArray(samples?.[m.key]) ? samples[m.key] : [], m.resetsAt, now);
-    if (full) box.append(muted(`At your recent pace: full in about ${duration(full - now)}`));
-    card.append(box);
-  }
-  if (claude?.updatedAt) card.append(muted(`Last read ${duration(now - claude.updatedAt)} ago`));
-  else if (!claude?.error) card.append(muted('Not read yet. Press Refresh.'));
-  return card;
+function claudeCard() {
+  return el('section', {}, el('h2', { textContent: 'Claude' }),
+    muted('Headroom does not read your Claude usage. Claude shows it on its own page.'),
+    el('a', { href: CLAUDE_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' }));
 }
 
 function countCard(service, times, config, now) {
@@ -87,12 +72,12 @@ function countCard(service, times, config, now) {
 let latest = 0;
 async function render() {
   const mine = ++latest;
-  const { claude, samples, messages, config } = await chrome.storage.local.get(null);
+  const { messages, config } = await chrome.storage.local.get(null);
   // Skip stale reads, and never rebuild a box while someone is typing in it.
   if (mine !== latest || document.activeElement?.type === 'number') return;
   const now = Date.now();
   app.replaceChildren(
-    claudeCard(claude, samples, now),
+    claudeCard(),
     ...Object.keys(NAMES).map((s) =>
       countCard(s, cleanTimes(messages?.[s]), cleanConfig(config?.[s] ?? DEFAULTS[s], DEFAULTS[s]), now)),
   );
@@ -109,12 +94,11 @@ chrome.storage.onChanged.addListener(showChatSetting);
 showChatSetting();
 document.getElementById('clear-chats').onclick = () => chrome.runtime.sendMessage({ type: 'clearChats' });
 
-const refresh = () => chrome.runtime.sendMessage({ type: 'refresh' });
-document.getElementById('refresh').onclick = refresh;
 document.getElementById('clear').onclick = async () => {
   if (!confirm('Delete all counts, limits and readings from this browser?')) return;
   await chrome.runtime.sendMessage({ type: 'clear' });
 };
 chrome.storage.onChanged.addListener(render);
 render();
-refresh();
+// Popup files are read fresh from disk, but the background part only updates on reload.
+document.getElementById('stale').hidden = chrome.runtime.getManifest().version === VERSION;

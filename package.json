@@ -1,1 +1,1 @@
-{ "name": "headroom", "version": "0.3.0", "private": true, "type": "module", "scripts": { "test": "node --test" } }
+{ "name": "headroom", "version": "0.4.0", "private": true, "type": "module", "scripts": { "test": "node --test" } }
