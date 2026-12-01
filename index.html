@@ -3,20 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Headroom dashboard</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Headroom</title>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 <h1>Headroom</h1>
-<p>Your AI message counts against your own limits.</p>
-<p id="status" role="status">Looking for the extension...</p>
-<main id="app"></main>
+<p>A Chrome extension that counts your AI messages against limits you set. Everything stays on your computer.</p>
+<main>
+<div class="grid">
+<section>
+<h2>See your figures</h2>
+<p>Click the Headroom icon in Chrome, then <strong>Open dashboard</strong>.</p>
+<p class="muted">The dashboard now lives inside the extension, so no website can read your data.</p>
+</section>
+<section>
+<h2>Install or update</h2>
+<ol>
+<li><a href="https://github.com/devadd2105-max/Headroom/archive/refs/heads/main.zip">Download the extension</a> and unzip it.</li>
+<li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+<li>New: press <strong>Load unpacked</strong> and pick the folder with <code>manifest.json</code>. Updating: replace the files in your old folder, then press the reload arrow on Headroom.</li>
+</ol>
+</section>
+</div>
+</main>
 <footer>
-<a href="https://github.com/devadd2105-max/Headroom/archive/refs/heads/main.zip">Download the extension</a>
-<a href="https://github.com/devadd2105-max/Headroom#readme">How to install</a>
+<a href="https://github.com/devadd2105-max/Headroom#readme">Instructions</a>
 <a href="https://github.com/devadd2105-max/Headroom/blob/main/THREAT_MODEL.md">Security</a>
 </footer>
-<script type="module" src="site.js"></script>
 </body>
 </html>

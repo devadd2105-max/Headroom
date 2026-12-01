@@ -14,16 +14,18 @@ Your signed-in AI sessions, your conversations and your usage history.
 | Local access to history | Message timestamps (at most 30 days) and limits are stored, plus the chat list if you turn it on. **Delete my data** clears it. | Storage is not encrypted. Anyone using your Chrome profile can see usage times. |
 | Supply chain | No third-party packages. | A malicious update to your own repository. |
 
-## Dashboard website
+## Websites and the dashboard
 | Risk | Mitigation | What remains |
 |---|---|---|
-| Another website asking for your data | Chrome only lets `devadd2105-max.github.io` message the extension, and the extension answers only pages under `/Headroom/`. | All GitHub Pages projects of this account share one origin, so a malicious script on any of them could reach the data. |
-| A changed dashboard page | The page can only read data, never change or delete it. A content security policy allows only its own scripts. | Anyone who can push to this repository controls the page. |
+| A website asking for your data | No web page can message the extension: there is no `externally_connectable` entry and no external message listener. The dashboard is a page inside the extension and is not web accessible. | Other extensions with broad permissions are out of scope. |
+| The download page | It is static, has no script and receives no data. | Anyone who can push to this repository controls the page and the download. |
+
+Up to 0.4.0 the dashboard was a website under `devadd2105-max.github.io`. All project pages of an account share one origin, so any script on that origin could read the data.
 
 ## Recent chats (off by default)
 | Risk | Mitigation | What remains |
 |---|---|---|
-| Titles reveal personal topics | Opt-in, 20 per service, incognito tabs skipped, switching off deletes the list. | Titles and links are stored unencrypted and are readable by the dashboard page, including the shared-origin risk above. |
+| Titles reveal personal topics | Opt-in, 20 per service, incognito tabs skipped, switching off deletes the list. | Titles and links are stored unencrypted in your Chrome profile. |
 
 ## Not covered
 A compromised computer or browser, or another extension with broad permissions.

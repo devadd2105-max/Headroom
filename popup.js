@@ -1,25 +1,7 @@
-import { countStats, dailyCounts, duration, cleanTimes, cleanConfig, VERSION, CLAUDE_USAGE_PAGE } from './lib.js';
+import { countStats, duration, cleanTimes, cleanConfig, parseSetting, asObject, SERVICES, MAXIMUM, VERSION, CLAUDE_USAGE_PAGE } from './lib.js';
+import { el, muted, setText, usageBar, dayChart } from './ui.js';
 
-const app = document.getElementById('app');
-let saving = Promise.resolve();
-const DEFAULTS = { chatgpt: { limit: null, windowHours: 3 }, gemini: { limit: null, windowHours: 24 } };
-const NAMES = { chatgpt: 'ChatGPT', gemini: 'Gemini' };
-
-// textContent only: nothing from a website is ever parsed as HTML.
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
-function bar(percent) {
-  const level = percent >= 90 ? 'bad' : percent >= 70 ? 'warn' : '';
-  const fill = el('div', { className: `fill ${level}` });
-  fill.style.width = `${percent}%`;
-  return el('div', { className: 'track' }, fill);
-}
-
-const muted = (text) => el('p', { className: 'muted', textContent: text });
+const send = (message) => chrome.runtime.sendMessage(message);
 
 function claudeCard() {
   return el('section', {}, el('h2', { textContent: 'Claude' }),
@@ -27,78 +9,107 @@ function claudeCard() {
     el('a', { href: CLAUDE_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' }));
 }
 
-function countCard(service, times, config, now) {
-  const s = countStats(times, now, config);
-  const card = el('section', {}, el('h2', { textContent: `${NAMES[service]} (counted in this browser)` }));
-  card.append(el('div', { className: 'row' },
-    el('span', { textContent: `Last ${config.windowHours}h: ${s.inWindow} sent` }),
-    el('strong', { textContent: config.limit ? `about ${s.left} left` : 'limit not set' })));
-  if (config.limit) card.append(bar(Math.min(100, (s.inWindow / config.limit) * 100)));
-  if (s.freesAt) card.append(muted(`Next message frees up in about ${duration(s.freesAt - now)}`));
-  card.append(muted(`Today ${s.today} · 7 days ${s.week} · 30 days ${s.month}`));
+// Each card is built once and then updated in place.
+function countCard(service) {
+  const { name } = SERVICES[service];
+  const windowText = el('span');
+  const left = el('strong');
+  const bar = usageBar();
+  const frees = muted();
+  const totals = muted();
+  const chart = dayChart();
+  const error = el('p', { className: 'error', hidden: true });
+  error.setAttribute('role', 'alert');
+  let saved = {};
+  let sent = 0;
 
-  const days = dailyCounts(times, now);
-  const max = Math.max(1, ...days);
-  const chart = el('div', { className: 'chart', title: 'Messages per day, last 14 days' });
-  for (const n of days) {
-    const col = el('div', { title: `${n}` });
-    col.style.height = `${(n / max) * 100}%`;
-    chart.append(col);
-  }
-  card.append(chart);
-
-  const limit = el('input', { type: 'number', min: 1, max: 10000, value: config.limit ?? '' });
-  const hours = el('input', { type: 'number', min: 1, max: 720, value: config.windowHours });
-  // Read the boxes now, then save in order so quick edits cannot overwrite each other.
-  const save = (newLimit) => {
-    const next = cleanConfig({ limit: newLimit, windowHours: Number(hours.value) }, config);
-    saving = saving.then(async () => {
-      const { config: all = {} } = await chrome.storage.local.get('config');
-      await chrome.storage.local.set({ config: { ...all, [service]: next } });
-    });
+  const box = (field, label) => {
+    const input = el('input', { type: 'number', min: 1, max: MAXIMUM[field] });
+    input.setAttribute('aria-label', `${label} for ${name}`);
+    input.onchange = () => {
+      const result = parseSetting(field, input.value, input.validity.badInput);
+      error.hidden = result.ok;
+      if (result.ok) {
+        saved = { ...saved, [field]: result.value };
+        send({ type: 'setConfig', service, field, value: result.value });
+      } else {
+        setText(error, `Enter a number from 1 to ${MAXIMUM[field].toLocaleString('en')}. The old value was kept.`);
+      }
+      input.value = saved[field] ?? '';
+    };
+    return input;
   };
-  limit.onchange = hours.onchange = () => save(Number(limit.value));
-  card.append(el('div', { className: 'row' },
-    el('label', {}, 'Limit ', limit), el('label', {}, 'per hours ', hours),
-    el('button', {
-      textContent: 'I just hit it',
-      title: 'Use the number sent in this window as your limit',
-      disabled: s.inWindow === 0,
-      onclick: () => save(s.inWindow),
-    })));
-  return card;
+  const limit = box('limit', 'Limit');
+  const hours = box('windowHours', 'per hours');
+  const hit = el('button', {
+    textContent: 'I just hit it',
+    title: 'Use the number sent in this window as your limit',
+    onclick: () => {
+      error.hidden = true;
+      saved = { ...saved, limit: sent };
+      limit.value = sent;
+      send({ type: 'setConfig', service, field: 'limit', value: sent });
+    },
+  });
+  hit.setAttribute('aria-label', `I just hit it, ${name}`);
+
+  const node = el('section', {}, el('h2', { textContent: `${name} (counted in this browser)` }),
+    el('div', { className: 'row' }, windowText, left), bar.node, frees, totals, chart.node,
+    el('div', { className: 'row' }, el('label', {}, 'Limit ', limit), el('label', {}, 'per hours ', hours), hit),
+    error);
+
+  return {
+    node,
+    set(times, config, now) {
+      const s = countStats(times, now, config);
+      saved = config;
+      sent = s.inWindow;
+      setText(windowText, `Last ${config.windowHours}h: ${s.inWindow} sent`);
+      setText(left, config.limit ? `about ${s.left} left` : 'limit not set');
+      bar.set(config.limit ? (s.inWindow / config.limit) * 100 : null);
+      frees.hidden = !s.freesAt;
+      if (s.freesAt) setText(frees, `Next message frees up in about ${duration(s.freesAt - now)}`);
+      setText(totals, `Today ${s.today} · 7 days ${s.week} · 30 days ${s.month}`);
+      chart.set(times, now);
+      // Never overwrite a box someone is typing in.
+      if (document.activeElement !== limit) limit.value = config.limit ?? '';
+      if (document.activeElement !== hours) hours.value = config.windowHours;
+      hit.disabled = s.inWindow === 0;
+    },
+  };
 }
+
+const cards = Object.fromEntries(Object.keys(SERVICES).map((s) => [s, countCard(s)]));
+document.getElementById('app').append(claudeCard(), ...Object.values(cards).map((c) => c.node));
+
+const chatsOn = document.getElementById('chats-on');
+const full = document.getElementById('full');
 
 let latest = 0;
 async function render() {
   const mine = ++latest;
-  const { messages, config } = await chrome.storage.local.get(null);
-  // Skip stale reads, and never rebuild a box while someone is typing in it.
-  if (mine !== latest || document.activeElement?.type === 'number') return;
+  const stored = await chrome.storage.local.get(['messages', 'config', 'chatsOn']);
+  const { saveError } = await chrome.storage.session.get('saveError');
+  if (mine !== latest) return;
   const now = Date.now();
-  app.replaceChildren(
-    claudeCard(),
-    ...Object.keys(NAMES).map((s) =>
-      countCard(s, cleanTimes(messages?.[s]), cleanConfig(config?.[s] ?? DEFAULTS[s], DEFAULTS[s]), now)),
-  );
+  for (const [service, card] of Object.entries(cards)) {
+    card.set(cleanTimes(asObject(stored.messages)[service]),
+      cleanConfig(asObject(stored.config)[service], SERVICES[service]), now);
+  }
+  chatsOn.checked = stored.chatsOn === true;
+  full.hidden = !saveError;
 }
-// Catch up on anything skipped once typing ends.
-app.addEventListener('focusout', () => setTimeout(render));
+document.getElementById('app').addEventListener('focusout', () => setTimeout(render));
 
-const chatsOn = document.getElementById('chats-on');
-chatsOn.onchange = () => chrome.runtime.sendMessage({ type: chatsOn.checked ? 'chatsOn' : 'chatsOff' });
-const showChatSetting = async () => {
-  chatsOn.checked = (await chrome.storage.local.get('chatsOn')).chatsOn === true;
-};
-chrome.storage.onChanged.addListener(showChatSetting);
-showChatSetting();
-document.getElementById('clear-chats').onclick = () => chrome.runtime.sendMessage({ type: 'clearChats' });
-
+chatsOn.onchange = () => send({ type: chatsOn.checked ? 'chatsOn' : 'chatsOff' });
+document.getElementById('clear-chats').onclick = () => send({ type: 'clearChats' });
 document.getElementById('clear').onclick = async () => {
-  if (!confirm('Delete all counts, limits and readings from this browser?')) return;
-  await chrome.runtime.sendMessage({ type: 'clear' });
+  if (!confirm('Delete all counts, limits and the saved chat list from this browser?')) return;
+  await send({ type: 'clear' });
 };
 chrome.storage.onChanged.addListener(render);
+setInterval(render, 30_000);
 render();
-// Popup files are read fresh from disk, but the background part only updates on reload.
+send({ type: 'prune' });
+// Page files are read fresh from disk, but the background part only updates on reload.
 document.getElementById('stale').hidden = chrome.runtime.getManifest().version === VERSION;

@@ -8,13 +8,14 @@
 <body>
 <header><h1>Headroom</h1></header>
 <p id="stale" class="error" role="alert" hidden>Headroom's files have changed. Open chrome://extensions and press the reload arrow on Headroom.</p>
+<p id="full" class="error" role="alert" hidden>Chrome's storage for Headroom is full, so new messages are not being saved. Press Delete my data in the popup to start again.</p>
 <main id="app"></main>
 <section>
 <label><input type="checkbox" id="chats-on"> Keep a list of recent chats</label>
 <p class="muted">Saves the title and link of chats you open here. Shown on the dashboard. Switching off deletes the list.</p>
 <button id="clear-chats">Clear chat list</button>
 </section>
-<footer><a href="https://devadd2105-max.github.io/Headroom/" target="_blank" rel="noreferrer">Open dashboard</a><button id="clear">Delete my data</button></footer>
+<footer><a href="dashboard.html" target="_blank">Open dashboard</a><button id="clear">Delete my data</button></footer>
 <script type="module" src="popup.js"></script>
 </body>
 </html>

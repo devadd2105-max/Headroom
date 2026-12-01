@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom dashboard</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<h1>Headroom</h1>
+<p>Your AI message counts against your own limits. These figures stay in this browser.</p>
+<p id="stale" class="error" role="alert" hidden>Headroom's files have changed. Open chrome://extensions and press the reload arrow on Headroom.</p>
+<p id="full" class="error" role="alert" hidden>Chrome's storage for Headroom is full, so new messages are not being saved. Press Delete my data in the popup to start again.</p>
+<main>
+<div class="grid" id="counters"></div>
+<div class="grid" id="chats"></div>
+</main>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>

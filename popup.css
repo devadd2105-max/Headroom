@@ -4,7 +4,6 @@ header, footer, .row { display: flex; justify-content: space-between; align-item
 h1 { font-size: 16px; margin: 0; }
 h2 { font-size: 13px; margin: 0 0 6px; }
 section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 10px 0; }
-.meter { margin: 8px 0; }
 .track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .fill { height: 100%; background: var(--ok); }
 .fill.warn { background: var(--warn); }
@@ -15,3 +14,10 @@ section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; marg
 .chart div { flex: 1; background: #5c7cfa; min-height: 1px; }
 input[type="number"] { width: 52px; font: inherit; }
 button { font: inherit; cursor: pointer; }
+.track, .chart div { box-sizing: border-box; }
+[hidden] { display: none !important; }
+@media (prefers-color-scheme: dark) { :root { --ok: #66bb6a; --warn: #ffa726; --bad: #ff7b7b; } }
+@media (forced-colors: active) {
+  .track { background: Canvas; border: 1px solid CanvasText; }
+  .fill, .fill.warn, .fill.bad, .chart div { background: CanvasText; forced-color-adjust: none; }
+}

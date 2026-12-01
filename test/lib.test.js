@@ -55,11 +55,45 @@ test('survives damaged input', () => {
   assert.deepEqual(L.cleanConfig({ limit: 1e9, windowHours: 2.4 }, { windowHours: 24 }), { limit: 10000, windowHours: 2 });
 });
 
-test('only the dashboard may read data', () => {
-  assert.ok(L.isDashboard('https://devadd2105-max.github.io/Headroom/'));
-  assert.ok(!L.isDashboard('https://devadd2105-max.github.io/other/'));
-  assert.ok(!L.isDashboard('https://devadd2105-max.github.io.evil.com/Headroom/'));
-  assert.ok(!L.isDashboard(undefined));
+test('no website can talk to the extension', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
+  assert.equal(manifest.externally_connectable, undefined);
+  assert.equal(manifest.web_accessible_resources, undefined);
+  assert.ok(!readFileSync(new URL('../background.js', import.meta.url), 'utf8').includes('onMessageExternal'));
+});
+
+test('settings boxes refuse invalid values instead of erasing', () => {
+  assert.deepEqual(L.parseSetting('limit', ''), { ok: true, value: null });
+  for (const v of ['0', '-5', '0.4']) assert.equal(L.parseSetting('limit', v).ok, false, v);
+  assert.equal(L.parseSetting('limit', '', true).ok, false);
+  assert.equal(L.parseSetting('windowHours', '').ok, false);
+  assert.deepEqual(L.parseSetting('limit', '2.6'), { ok: true, value: 3 });
+  assert.deepEqual(L.parseSetting('windowHours', '99999'), { ok: true, value: 720 });
+});
+
+test('future times are not counted', () => {
+  const s = L.countStats([NOW + 2 * L.DAY, NOW + MIN, NOW], NOW, { limit: 5, windowHours: 3 });
+  assert.deepEqual([s.inWindow, s.today, s.week, s.month, s.left], [1, 1, 1, 1, 4]);
+  assert.deepEqual(L.dailyCounts([NOW + MIN, NOW], NOW, 2), [0, 1]);
+});
+
+test('empty or wrong-shaped storage counts as empty', () => {
+  for (const v of [null, undefined, 5, 'x', []]) assert.deepEqual(L.asObject(v), {});
+});
+
+test('a name left over from the previous chat is not reused', () => {
+  const previous = { url: 'a', title: 'Chat A' };
+  assert.equal(L.settledTitle(previous, 'b', 'Chat A'), '');
+  assert.equal(L.settledTitle(previous, 'b', 'Chat B'), 'Chat B');
+  assert.equal(L.settledTitle(previous, 'a', 'Chat A'), 'Chat A');
+  assert.equal(L.settledTitle(undefined, 'b', 'Chat B'), 'Chat B');
+});
+
+test('chart wording', () => {
+  assert.equal(L.dayLabel(1, 0), '1 message, today');
+  assert.equal(L.dayLabel(0, 1), '0 messages, yesterday');
+  assert.equal(L.dayLabel(3, 5), '3 messages, 5 days ago');
+  assert.ok(L.chartLabel([0, 2]).endsWith('oldest first: 0, 2'));
 });
 
 test('recognises chat pages only', () => {
