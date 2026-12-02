@@ -7,7 +7,7 @@ Your signed-in AI sessions, your conversations and your usage history.
 | Risk | Mitigation | What remains |
 |---|---|---|
 | Session theft | No `cookies` permission. The browser attaches cookies itself; the code never reads or stores them. | The code makes no requests of its own, but host permission would let a changed version make signed-in requests to the three sites, so review any code change. |
-| Access to claude.ai | Only used to read the address and title of Claude chat tabs when the chat list is on. | Chrome still grants the permission when the list is off. |
+| Access to claude.ai | Only used to read the address and title of Deva chat tabs when the chat list is on. | Chrome still grants the permission when the list is off. |
 | Reading chats | No content scripts. The request listener does not ask for bodies or headers; only URL, method and status are used. | The `webRequest` permission could be extended to read more in a future version. |
 | Data leaving the device | No server. The extension makes no network requests. | Chrome itself and other software on the machine are out of scope. |
 | Script injection from site data | Chat titles and stored values are rendered with `textContent` only. | None known. |
