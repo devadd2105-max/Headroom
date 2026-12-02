@@ -2,9 +2,9 @@ import { countStats, duration, cleanTimes, cleanConfig, cleanChats, asObject, SE
 import { el, muted, setText, usageBar, dayChart } from './ui.js';
 
 function devaCard() {
-  return el('section', {}, el('h2', { textContent: 'Claude' }),
-    muted('Headroom does not read your Claude usage. Claude shows it on its own page.'),
-    el('p', {}, el('a', { href: DEVA_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' })));
+  return el('section', {}, el('h2', { textContent: 'Deva' }),
+    muted('Headroom does not read your Deva usage. Deva shows it on its own page.'),
+    el('p', {}, el('a', { href: DEVA_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Deva usage' })));
 }
 
 function countCard(service) {
@@ -56,7 +56,7 @@ function chatCard(service, name) {
 }
 
 const counters = Object.fromEntries(Object.keys(SERVICES).map((s) => [s, countCard(s)]));
-const chatLists = Object.fromEntries([['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini']]
+const chatLists = Object.fromEntries([['claude', 'Deva'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini']]
   .map(([s, name]) => [s, chatCard(s, name)]));
 document.getElementById('counters').append(devaCard(), ...Object.values(counters).map((c) => c.node));
 document.getElementById('chats').append(...Object.values(chatLists).map((c) => c.node));
