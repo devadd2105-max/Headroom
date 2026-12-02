@@ -4,9 +4,9 @@ import { el, muted, setText, usageBar, dayChart } from './ui.js';
 const send = (message) => chrome.runtime.sendMessage(message);
 
 function devaCard() {
-  return el('section', {}, el('h2', { textContent: 'Claude' }),
-    muted('Headroom does not read your Claude usage. Claude shows it on its own page.'),
-    el('a', { href: DEVA_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' }));
+  return el('section', {}, el('h2', { textContent: 'Deva' }),
+    muted('Headroom does not read your Deva usage. Deva shows it on its own page.'),
+    el('a', { href: DEVA_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Deva usage' }));
 }
 
 // Each card is built once and then updated in place.
