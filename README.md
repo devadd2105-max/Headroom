@@ -4,11 +4,11 @@ A Chrome extension that counts the AI messages you send and compares them with l
 
 | Service | What you see | Source |
 |---|---|---|
-| Claude | A link to Claude's own usage page | Not read by Headroom |
+| Deva | A link to Deva's own usage page | Not read by Headroom |
 | ChatGPT | Messages sent, daily history, estimate against your own limit | Counted in this browser |
 | Gemini | Same as ChatGPT | Counted in this browser |
 
-Version 0.4.0 stopped reading Claude's usage automatically, because Anthropic's consumer terms restrict automated access.
+Version 0.4.0 stopped reading Deva's usage automatically, because Anthropic's consumer terms restrict automated access.
 
 ## Dashboard
 Click the Headroom icon, then **Open dashboard**. It is a page inside the extension. Until 0.4.0 the dashboard was a website, but other pages on the same `github.io` address could read its data, so 0.5.0 moved it. <https://devadd2105-max.github.io/Headroom/> is now only the download and install page and receives no data.
