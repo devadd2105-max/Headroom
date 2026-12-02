@@ -54,7 +54,7 @@ chrome.webRequest.onResponseStarted.addListener(
   { urls: ['https://chatgpt.com/backend-api/*', 'https://gemini.google.com/_/*', 'https://gemini.google.com/u/*'] },
 );
 
-// Earlier versions stored Claude readings. Remove them.
+// Earlier versions stored usage readings. Remove them.
 enqueue(() => chrome.storage.local.remove(['claude', 'samples']));
 pruneOld();
 
