@@ -1,12 +1,12 @@
-import { countStats, duration, cleanTimes, cleanConfig, parseSetting, asObject, SERVICES, MAXIMUM, VERSION, CLAUDE_USAGE_PAGE } from './lib.js';
+import { countStats, duration, cleanTimes, cleanConfig, parseSetting, asObject, SERVICES, MAXIMUM, VERSION, DEVA_USAGE_PAGE } from './lib.js';
 import { el, muted, setText, usageBar, dayChart } from './ui.js';
 
 const send = (message) => chrome.runtime.sendMessage(message);
 
-function claudeCard() {
+function devaCard() {
   return el('section', {}, el('h2', { textContent: 'Claude' }),
     muted('Headroom does not read your Claude usage. Claude shows it on its own page.'),
-    el('a', { href: CLAUDE_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' }));
+    el('a', { href: DEVA_USAGE_PAGE, target: '_blank', rel: 'noreferrer', textContent: 'Open Claude usage' }));
 }
 
 // Each card is built once and then updated in place.
@@ -80,7 +80,7 @@ function countCard(service) {
 }
 
 const cards = Object.fromEntries(Object.keys(SERVICES).map((s) => [s, countCard(s)]));
-document.getElementById('app').append(claudeCard(), ...Object.values(cards).map((c) => c.node));
+document.getElementById('app').append(devaCard(), ...Object.values(cards).map((c) => c.node));
 
 const chatsOn = document.getElementById('chats-on');
 const full = document.getElementById('full');
