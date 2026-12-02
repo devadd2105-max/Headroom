@@ -4,7 +4,7 @@ export const DAY = 24 * HOUR;
 export const KEEP_MS = 30 * DAY;
 
 export const VERSION = '0.5.0';
-export const CLAUDE_USAGE_PAGE = 'https://claude.ai/settings/usage';
+export const DEVA_USAGE_PAGE = 'https://claude.ai/settings/usage';
 
 // The request Gemini's web page makes when a message is sent. Seen on the live site
 // on 30 Nov 2026; Google can rename it at any time.
