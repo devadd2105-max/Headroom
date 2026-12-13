@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; img-src 'self' data:">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="Headroom is a Chrome extension that shows how much of your AI usage limit is left.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%231f2937%27%2F%3E%3Ctext%20x%3D%2716%27%20y%3D%2721.5%27%20font-family%3D%27monospace%27%20font-size%3D%2715%27%20font-weight%3D%27700%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%3EHR%3C%2Ftext%3E%3C%2Fsvg%3E">
 <title>Headroom</title>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<h1>Headroom</h1>
-<p>A Chrome extension that counts your AI messages against limits you set. Everything stays on your computer.</p>
+<div class="brand"><img src="icons/128.png" alt=""><h1>Headroom</h1></div>
 <main>
+<p class="lede">A Chrome extension that counts your AI messages against limits you set. Everything stays on your computer.</p>
+<a class="cta" href="https://github.com/devadd2105-max/Headroom/archive/refs/heads/main.zip">Download the extension</a>
 <div class="grid">
 <section>
 <h2>See your figures</h2>
